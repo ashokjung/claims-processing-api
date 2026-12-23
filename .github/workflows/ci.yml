@@ -52,6 +52,7 @@ jobs:
     with:
       registry: dockerhub
       context: .
+      platforms: linux/amd64,linux/arm64   # add this line for multi-arch builds
       tag-latest: true
       # Set to false to build and scan pull requests without pushing them.
       push-pull-requests: true
