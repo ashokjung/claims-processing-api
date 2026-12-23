@@ -1,0 +1,8 @@
+api:
+  replicas: 3
+  autoscaling:
+    maxReplicas: 10
+ingress:
+  enabled: true
+podMonitor:
+  enabled: true

@@ -1,0 +1,47 @@
+# Manual deployment of an image that CI has already built, scanned and pushed. Copy the digest from the
+# "Container image" section of the CI run summary.
+#
+# Needs a GitHub Environment for each target, with the environment secret KUBECONFIG_B64. Add required reviewers
+# to production. See docs/operations.md for the Kubernetes Secret that must exist first.
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [development, production]
+        required: true
+      image-repository:
+        description: For example docker.io/your-user/claims-processing-api
+        type: string
+        required: true
+      image-digest:
+        description: "sha256:..."
+        type: string
+        required: true
+      auth-authority:
+        description: OIDC issuer URL of the environment's identity provider
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  deploy:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ashokjung/github-actions-platform/.github/workflows/deploy-helm.yml@v1
+    with:
+      environment: ${{ inputs.environment }}
+      chart: deploy/helm/claims-api
+      values-files: deploy/helm/claims-api/${{ inputs.environment == 'production' && 'values-prod.yaml' || 'values-dev.yaml' }}
+      set-values: config.Auth__Authority=${{ inputs.auth-authority }}
+      release-name: claims-api
+      namespace: ${{ inputs.environment == 'production' && 'claims-prod' || 'claims-dev' }}
+      image-repository: ${{ inputs.image-repository }}
+      image-digest: ${{ inputs.image-digest }}
+    secrets:
+      KUBECONFIG_B64: ${{ secrets.KUBECONFIG_B64 }}

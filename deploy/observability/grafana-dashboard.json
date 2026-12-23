@@ -1,0 +1,25 @@
+{
+  "title": "Claims Processing API",
+  "uid": "claims-api",
+  "schemaVersion": 39,
+  "time": { "from": "now-6h", "to": "now" },
+  "templating": { "list": [{ "name": "datasource", "type": "datasource", "query": "prometheus" }] },
+  "panels": [
+    { "id": 1, "type": "timeseries", "title": "Requests per second by status", "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 }, "datasource": { "type": "prometheus", "uid": "${datasource}" }, "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [{ "refId": "A", "expr": "sum by (http_response_status_code) (rate(http_server_request_duration_seconds_count[5m]))", "legendFormat": "{{http_response_status_code}}" }] },
+    { "id": 2, "type": "timeseries", "title": "Latency p50 and p95", "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 }, "datasource": { "type": "prometheus", "uid": "${datasource}" }, "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "histogram_quantile(0.50, sum by (le) (rate(http_server_request_duration_seconds_bucket[5m])))", "legendFormat": "p50" },
+        { "refId": "B", "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket[5m])))", "legendFormat": "p95" }] },
+    { "id": 3, "type": "timeseries", "title": "Claim events per minute", "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 }, "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [{ "refId": "A", "expr": "sum by (event) (rate(claims_domain_events_total[5m])) * 60", "legendFormat": "{{event}}" }] },
+    { "id": 4, "type": "timeseries", "title": "Outbox: waiting messages", "gridPos": { "x": 12, "y": 8, "w": 6, "h": 8 }, "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [{ "refId": "A", "expr": "max(claims_outbox_pending)", "legendFormat": "waiting" }] },
+    { "id": 5, "type": "timeseries", "title": "Outbox: age of oldest message", "gridPos": { "x": 18, "y": 8, "w": 6, "h": 8 }, "datasource": { "type": "prometheus", "uid": "${datasource}" }, "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [{ "refId": "A", "expr": "max(claims_outbox_oldest_age_seconds)", "legendFormat": "oldest" }] },
+    { "id": 6, "type": "timeseries", "title": "Settlement messages by result", "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 }, "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [{ "refId": "A", "expr": "sum by (result) (increase(claims_messages_consumed_total[5m]))", "legendFormat": "{{result}}" }] },
+    { "id": 7, "type": "timeseries", "title": "Throttled requests per minute", "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 }, "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [{ "refId": "A", "expr": "sum(rate(claims_requests_throttled_total[5m])) * 60", "legendFormat": "throttled" }] }
+  ]
+}

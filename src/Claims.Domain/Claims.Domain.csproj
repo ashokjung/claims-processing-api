@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- No package or project references: the domain depends on the base class library only. -->
+
+</Project>

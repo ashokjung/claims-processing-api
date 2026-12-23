@@ -1,0 +1,38 @@
+# Open in Visual Studio, Rider or VS Code (REST Client extension).
+# Get a token with: scripts/dev-token.sh processor-1 CLAIMS_PROCESSOR
+@host = http://localhost:8080
+@token = paste-a-token-here
+@claimId = paste-a-claim-id-here
+
+### Register a claim
+POST {{host}}/api/v1/claims
+Authorization: Bearer {{token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{
+  "branchCode": "LDN01",
+  "type": "CardDispute",
+  "segment": "Consumer",
+  "claimant": { "customerId": "CUST-1001", "fullName": "Asha Example", "email": "asha@example.com", "accountNumber": "GB00EXMP00000012345678" },
+  "transaction": { "reference": "TXN-88213", "amount": 250.00, "postedOn": "2026-12-20" },
+  "claimedAmount": { "amount": 250.00, "currency": "GBP" },
+  "description": "Goods never arrived."
+}
+
+### Search
+GET {{host}}/api/v1/claims?status=Draft&sort=-createdAt&page=1&pageSize=20
+Authorization: Bearer {{token}}
+
+### Get one claim
+GET {{host}}/api/v1/claims/{{claimId}}
+Authorization: Bearer {{token}}
+
+### Audit history
+GET {{host}}/api/v1/claims/{{claimId}}/history
+Authorization: Bearer {{token}}
+
+### Unmasked claimant data (audited)
+GET {{host}}/api/v1/claims/{{claimId}}/claimant
+Authorization: Bearer {{token}}
+X-Access-Purpose: Customer call about claim status

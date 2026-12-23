@@ -1,0 +1,60 @@
+# Builds, tests, scans and publishes the container image with the reusable workflows from
+# https://github.com/ashokjung/github-actions-platform (v1).
+#
+#   Pull request        ci -> image is built, scanned and pushed as pr-<number>
+#   Push to main        ci -> image is pushed as main, latest and sha-<commit>
+#   Tag v1.2.3          ci -> image is pushed as 1.2.3, 1.2 and sha-<commit>
+#   Fork or Dependabot  ci -> image is built and scanned, never pushed
+#
+# Needs two repository secrets: DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (Read & Write access token).
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Restore, build, dotnet format, all tests, coverage gate, then Gitleaks, Semgrep, Trivy, CodeQL and SBOM.
+  ci:
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+      actions: read
+    uses: ashokjung/github-actions-platform/.github/workflows/dotnet-ci.yml@v1
+    with:
+      global-json-file: global.json
+      project: ClaimsProcessing.slnx
+      # The integration tests are part of this pass, so that they count towards coverage. Testcontainers starts
+      # PostgreSQL, RabbitMQ and Redis on the runner's Docker.
+      coverage-threshold: 80
+      artifact-name: claims-processing-api
+
+  # Runs only when every gate above has passed. The image is scanned before it is pushed.
+  image:
+    needs: ci
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      security-events: write
+    uses: ashokjung/github-actions-platform/.github/workflows/docker-build.yml@v1
+    with:
+      registry: dockerhub
+      context: .
+      tag-latest: true
+      # Set to false to build and scan pull requests without pushing them.
+      push-pull-requests: true
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

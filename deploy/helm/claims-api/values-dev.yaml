@@ -1,0 +1,9 @@
+api:
+  replicas: 1
+  autoscaling:
+    enabled: false
+worker:
+  replicas: 1
+config:
+  # Staging, not Development: the Development environment would accept locally signed tokens.
+  ASPNETCORE_ENVIRONMENT: Staging

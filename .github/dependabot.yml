@@ -1,0 +1,24 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      microsoft: { patterns: ["Microsoft.*"] }
+      opentelemetry: { patterns: ["OpenTelemetry*"] }
+      testing: { patterns: ["xunit*", "Moq", "Testcontainers*", "coverlet*"] }
+    ignore:
+      # Stay on the .NET 10 line. Moving to a new major version is a decision, not an update.
+      - dependency-name: "Microsoft.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql*"
+        update-types: ["version-update:semver-major"]
+      # 1.21 and later need System.Diagnostics.DiagnosticSource 11.
+      - dependency-name: "OpenTelemetry*"
+        versions: [">= 1.21.0"]
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

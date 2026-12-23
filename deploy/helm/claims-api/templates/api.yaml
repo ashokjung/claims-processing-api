@@ -1,0 +1,52 @@
+{{ include "claims-api.deployment" (dict "root" . "component" "api" "settings" .Values.api "workers" false "autoscaled" .Values.api.autoscaling.enabled) }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "claims-api.fullname" . }}
+  labels:
+    {{- include "claims-api.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "claims-api.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "claims-api.fullname" . }}-api
+  labels:
+    {{- include "claims-api.labels" . | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "claims-api.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api
+{{- if .Values.api.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "claims-api.fullname" . }}-api
+  labels:
+    {{- include "claims-api.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "claims-api.fullname" . }}-api
+  minReplicas: {{ .Values.api.replicas }}
+  maxReplicas: {{ .Values.api.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.api.autoscaling.targetCPUUtilizationPercentage }}
+{{- end }}

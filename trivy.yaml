@@ -1,0 +1,8 @@
+# Trivy reads this file automatically, in CI and locally. The chart refuses to render without these values, and
+# Trivy silently skips a chart that does not render. The placeholders are for scanning only and are never deployed.
+misconfiguration:
+  helm:
+    set:
+      - image.repository=docker.io/scan/claims-processing-api
+      - image.digest=sha256:0000000000000000000000000000000000000000000000000000000000000000
+      - config.Auth__Authority=https://login.example.com

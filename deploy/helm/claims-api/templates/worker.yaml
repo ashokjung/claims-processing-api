@@ -1,0 +1,1 @@
+{{ include "claims-api.deployment" (dict "root" . "component" "worker" "settings" .Values.worker "workers" true "autoscaled" false) }}

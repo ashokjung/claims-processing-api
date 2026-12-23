@@ -1,0 +1,6 @@
+apiVersion: v2
+name: claims-api
+description: Claims processing API, its background worker and the database migration job.
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

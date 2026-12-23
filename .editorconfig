@@ -1,0 +1,42 @@
+# Platform default .editorconfig for C# projects.
+# Copy to your repository root. `dotnet format --verify-no-changes` and the
+# Roslyn / Microsoft.CodeAnalysis.NetAnalyzers analyzers read these settings.
+root = true
+
+[*]
+indent_style = space
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{csproj,props,targets,xml,json,yml,yaml}]
+indent_size = 2
+
+[*.cs]
+indent_size = 4
+charset = utf-8
+
+# Style (enforced at build time when EnforceCodeStyleInBuild=true)
+dotnet_sort_system_directives_first = true
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_prefer_braces = true:warning
+csharp_style_var_for_built_in_types = true:suggestion
+dotnet_style_readonly_field = true:warning
+
+# Analyzer severities: raise the ones that usually mean bugs or security issues.
+dotnet_analyzer_diagnostic.category-Security.severity = error
+dotnet_analyzer_diagnostic.category-Reliability.severity = warning
+dotnet_analyzer_diagnostic.category-Performance.severity = warning
+dotnet_diagnostic.CA2100.severity = error   # SQL injection
+dotnet_diagnostic.CA5350.severity = error   # weak crypto
+dotnet_diagnostic.CA5351.severity = error   # broken crypto
+dotnet_diagnostic.CA1848.severity = none    # LoggerMessage delegates: noisy for most apps
+dotnet_diagnostic.CA2007.severity = none    # ConfigureAwait: not needed in ASP.NET Core
+
+# --- Additions for this repository ---
+dotnet_diagnostic.CA1873.severity = none    # argument evaluation cost in log calls: ids only, negligible
+
+[**/Migrations/*.cs]
+generated_code = true
+
+[Makefile]
+indent_style = tab

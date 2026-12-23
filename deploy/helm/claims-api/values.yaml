@@ -1,0 +1,83 @@
+image:
+  # docker.io/<your Docker Hub user>/claims-processing-api. deploy-helm.yml sets repository and digest.
+  repository: ""
+  digest: ""
+  # Used only when digest is empty, for local experiments.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# Handles HTTP requests. Runs no background work, so it can scale on traffic alone.
+api:
+  replicas: 2
+  autoscaling:
+    enabled: true
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { cpu: "1", memory: 512Mi }
+
+# Publishes the outbox, consumes settlements and runs the SLA, reconciliation and retention jobs.
+# More than one replica is safe: rows are claimed with SKIP LOCKED and consumers are idempotent.
+worker:
+  replicas: 2
+  resources:
+    requests: { cpu: 50m, memory: 192Mi }
+    limits: { cpu: "1", memory: 512Mi }
+
+# Name of an existing Secret (External Secrets, Sealed Secrets, or kubectl). Its keys become environment
+# variables. docs/operations.md lists the required keys.
+existingSecret: claims-api-secrets
+
+# Optional separate Secret for the migration job, holding ConnectionStrings__Claims of a user that may change
+# the schema. Empty means the job uses existingSecret.
+migration:
+  enabled: true
+  existingSecret: ""
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: "1", memory: 256Mi }
+
+# Non-secret settings, passed as environment variables.
+config:
+  ASPNETCORE_ENVIRONMENT: Production
+  Auth__Authority: ""
+  Auth__Audience: claims-api
+  RateLimit__PermitLimit: "100"
+  # OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability:4317
+
+service:
+  port: 80
+
+ingress:
+  enabled: false
+  className: nginx
+  host: claims.example.com
+  tlsSecretName: claims-api-tls
+
+networkPolicy:
+  enabled: true
+  # Namespace labels that may call the API and scrape metrics.
+  ingressNamespaceLabels:
+    kubernetes.io/metadata.name: ingress-nginx
+  monitoringNamespaceLabels:
+    kubernetes.io/metadata.name: monitoring
+
+podMonitor:
+  enabled: false
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1654
+  runAsGroup: 1654
+  fsGroup: 1654
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
